@@ -83,6 +83,7 @@ export function AdminDashboard() {
   const [checkpointDescription, setCheckpointDescription] = useState("");
   const [savingControl, setSavingControl] = useState(false);
   const [controlMessage, setControlMessage] = useState("");
+  const [controlSucceeded, setControlSucceeded] = useState(false);
   const [phoneInput, setPhoneInput] = useState("");
   const [savingPhone, setSavingPhone] = useState(false);
   const [phoneMessage, setPhoneMessage] = useState("");
@@ -133,12 +134,19 @@ export function AdminDashboard() {
 
   const selectedShipment = shipments.find((shipment) => shipment.id === selectedId);
 
+  const selectedStatus = selectedShipment?.status;
+  const selectedPauseReason = selectedShipment?.pause_reason;
+
   useEffect(() => {
-    if (!selectedShipment) return;
-    setControlStatus(selectedShipment.status);
-    setPauseReason(selectedShipment.pause_reason || "");
+    if (!selectedStatus) return;
+    setControlStatus(selectedStatus);
+    setPauseReason(selectedPauseReason || "");
+  }, [selectedId, selectedStatus, selectedPauseReason]);
+
+  useEffect(() => {
     setControlMessage("");
-  }, [selectedId, selectedShipment, selectedShipment?.status, selectedShipment?.pause_reason]);
+    setControlSucceeded(false);
+  }, [selectedId]);
 
   const filteredShipments = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -256,6 +264,7 @@ export function AdminDashboard() {
     event.preventDefault();
     if (!selectedShipment) return;
     setControlMessage("");
+    setControlSucceeded(false);
     if (controlStatus === "On Hold / Paused" && !pauseReason.trim()) {
       setControlMessage("Add a clear pause reason before putting this shipment on hold.");
       return;
@@ -286,6 +295,7 @@ export function AdminDashboard() {
       setShipments((current) => current.map((shipment) => shipment.id === selectedShipment.id ? result.shipment as Shipment : shipment));
       setCheckpointLocation("");
       setCheckpointDescription("");
+      setControlSucceeded(true);
       setControlMessage("Shipment status and checkpoints saved.");
     } catch (saveError) {
       setControlMessage(saveError instanceof Error ? saveError.message : "Could not save shipment changes.");
@@ -372,7 +382,7 @@ export function AdminDashboard() {
                       <td>{shipment.tracking_id}</td>
                       <td><span className={`table-status ${shipment.status === "On Hold / Paused" ? "hold" : shipment.status === "Delivered" ? "delivered" : ""}`}><span className="eyebrow-dot" style={{ width: 5, height: 5, boxShadow: "none", background: shipment.status === "On Hold / Paused" ? "#d19748" : shipment.status === "Delivered" ? "#6589a0" : "#62a078" }} />{shipment.status}</span></td>
                       <td>{formatDate(shipment.created_at, { month: "short", day: "numeric" })}</td>
-                      <td>{formatDate(shipment.estimated_delivery, { month: "short", day: "numeric", year: "numeric" })}</td>
+                      <td>{formatDate(shipment.estimated_delivery, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</td>
                       <td><div className="table-action"><button type="button" aria-label={`Manage ${shipment.recipient_name}`} title="Manage shipment" onClick={() => { setSelectedId(shipment.id); document.getElementById("controls")?.scrollIntoView({ behavior: "smooth" }); }}><ChevronDown size={14} /></button></div></td>
                     </tr>
                   )) : <tr><td className="table-empty" colSpan={6}>No shipments match these filters. Create one to get started.</td></tr>}
@@ -422,7 +432,7 @@ export function AdminDashboard() {
                   <div className="form-field"><label htmlFor="checkpoint-location">Checkpoint location <span className="field-hint">(optional)</span></label><input id="checkpoint-location" value={checkpointLocation} onChange={(event) => setCheckpointLocation(event.target.value)} placeholder="e.g. Oakland, CA sorting facility" /></div>
                   <div className="form-field"><label htmlFor="checkpoint-description">Status update <span className="field-hint">(optional)</span></label><input id="checkpoint-description" value={checkpointDescription} onChange={(event) => setCheckpointDescription(event.target.value)} placeholder="e.g. Arrived at regional facility" /></div>
                 </div>
-                {controlMessage && <div className={controlMessage.startsWith("Shipment updated") ? "form-success" : "form-error"} style={{ margin: "0 19px 17px" }} role="status">{controlMessage}</div>}
+                {controlMessage && <div className={controlSucceeded ? "form-success" : "form-error"} style={{ margin: "0 19px 17px" }} role="status">{controlMessage}</div>}
               </form>
             )}
           </section>

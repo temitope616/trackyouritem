@@ -114,7 +114,7 @@ export function TrackingDetails({ trackingId }: Props) {
                   <div className="panel-title">Package overview</div>
                   <div className="package-grid">
                     <div className="package-fact"><div className="fact-label">Recipient</div><div className="fact-value">{shipment.recipient_name}</div></div>
-                    <div className="package-fact"><div className="fact-label">Estimated delivery</div><div className="fact-value">{formatDate(shipment.estimated_delivery, { month: "long", day: "numeric", year: "numeric" })}</div></div>
+                    <div className="package-fact"><div className="fact-label">Estimated delivery</div><div className="fact-value">{formatDate(shipment.estimated_delivery, { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}</div></div>
                     <div className="package-fact"><div className="fact-label">From</div><div className="fact-value muted">{shipment.origin_address}</div></div>
                     <div className="package-fact"><div className="fact-label">Delivering to</div><div className="fact-value muted">{shipment.delivery_address}</div></div>
                   </div>
@@ -153,7 +153,7 @@ export function TrackingDetails({ trackingId }: Props) {
                   <h3>Estimated arrival</h3>
                   <div className="delivery-date-large">
                     <span className="calendar-icon"><CalendarDays size={19} /></span>
-                    <div><strong>{formatDate(shipment.estimated_delivery, { weekday: "short", month: "short", day: "numeric" })}</strong><span>Delivery date</span></div>
+                    <div><strong>{formatDate(shipment.estimated_delivery, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</strong><span>Delivery date</span></div>
                   </div>
                 </section>
                 <section className="panel carrier-card">
