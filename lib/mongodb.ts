@@ -42,6 +42,8 @@ type SupportRequestDocument = {
 type SiteSettingsDocument = {
   _id: "public";
   customer_service_phone: string;
+  customer_service_email?: string;
+  customer_service_phone_code?: string;
   updated_at: Date;
 };
 

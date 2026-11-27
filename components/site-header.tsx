@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Phone } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
 import { BrandLink } from "@/components/brand";
 import { useCustomerServicePhone } from "@/components/use-customer-service-phone";
 
 export function SiteHeader() {
-  const { phone, displayPhone } = useCustomerServicePhone();
+  const { phone, email, displayPhone } = useCustomerServicePhone();
 
   return (
     <header className="site-header">
@@ -15,6 +15,7 @@ export function SiteHeader() {
           <span>Package tracking &amp; delivery updates</span>
           <div className="utility-links">
             {phone && <a href={`tel:${phone}`}><Phone size={12} /> {displayPhone}</a>}
+            {email && <a className="utility-email" href={`mailto:${email}`}><Mail size={12} /> {email}</a>}
             <Link href="/#support">Help &amp; contact</Link>
           </div>
         </div>

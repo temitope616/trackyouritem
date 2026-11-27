@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Check, ChevronRight, Copy, Phone } from "lucide-react";
+import { AlertTriangle, Check, ChevronRight, Copy, Mail, Phone } from "lucide-react";
 import type { Checkpoint, Shipment } from "@/lib/types";
 import { ShipmentProgress } from "@/components/shipment-progress";
 import { SiteFooter } from "@/components/site-footer";
@@ -21,7 +21,7 @@ function formatLocal(value: string, options: Intl.DateTimeFormatOptions) {
 }
 
 export function TrackingDetails({ trackingId }: Props) {
-  const { phone, displayPhone } = useCustomerServicePhone();
+  const { phone, email, displayPhone } = useCustomerServicePhone();
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
   const [error, setError] = useState("");
@@ -209,6 +209,9 @@ export function TrackingDetails({ trackingId }: Props) {
                     <h2>Need help with this delivery?</h2>
                     {phone ? (
                       <a className="help-phone" href={`tel:${phone}`}><Phone size={15} /> {displayPhone}</a>
+                    ) : null}
+                    {email ? (
+                      <a className="help-email" href={`mailto:${email}?subject=${encodeURIComponent(`Shipment ${shipment.tracking_id}`)}`}><Mail size={15} /> {email}</a>
                     ) : null}
                     <p>Use the support button at the bottom right of this page to send us a message about this shipment.</p>
                   </section>

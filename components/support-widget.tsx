@@ -1,13 +1,13 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { Headphones, Phone, Send, X } from "lucide-react";
+import { Headphones, Mail, Phone, Send, X } from "lucide-react";
 import { useCustomerServicePhone } from "@/components/use-customer-service-phone";
 
 type ChatMessage = { author: "agent" | "user"; text: string };
 
 export function SupportWidget() {
-  const { phone, displayPhone, error: phoneError, loading: phoneLoading } = useCustomerServicePhone();
+  const { phone, email, displayPhone, error: phoneError, loading: phoneLoading } = useCustomerServicePhone();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"contact" | "chat">("contact");
   const [contactSent, setContactSent] = useState(false);
@@ -88,6 +88,12 @@ export function SupportWidget() {
                     {phone ? <a href={`tel:${phone}`}>{displayPhone}</a> : <strong>{phoneLoading ? "Loading number…" : phoneError || "Phone number not set yet."}</strong>}
                   </div>
                 </div>
+                {email && (
+                  <div className="hotline-row" style={{ marginTop: 8 }}>
+                    <span className="hotline-icon"><Mail size={16} /></span>
+                    <div><span>Email our delivery team</span><a href={`mailto:${email}`}>{email}</a></div>
+                  </div>
+                )}
                 <p className="support-note">Monday–Friday, 8am–8pm ET. Send a note and our delivery team will follow up.</p>
                 <form className="support-form" onSubmit={submitContact} style={{ marginTop: 14 }}>
                   <input required name="name" placeholder="Your name" aria-label="Your name" />

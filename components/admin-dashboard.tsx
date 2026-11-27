@@ -7,7 +7,7 @@ import {
   Clock3, LogOut, PackageCheck, Phone, Plus, Save, Search, ShieldCheck, Truck,
 } from "lucide-react";
 import type { Shipment, ShipmentStatus, SupportRequest } from "@/lib/types";
-import { formatUsPhoneNumber } from "@/lib/support-phone";
+import { COUNTRY_CODES, formatPhoneNumber, splitPhoneNumber } from "@/lib/support-phone";
 import { BrandLink } from "@/components/brand";
 import { ImagePicker } from "@/components/image-picker";
 import { ShipmentEditor } from "@/components/shipment-editor";
@@ -55,6 +55,16 @@ function localDateKey(value: string | Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
+/** Turns a stored +E.164 number into the dashboard's country dropdown and local-number fields. */
+function contactFields(phone: string, knownCode = "") {
+  if (!phone) return { choice: "1", custom: "", local: "" };
+  const { countryCode, localNumber } = splitPhoneNumber(phone, knownCode);
+  const listed = COUNTRY_CODES.some((country) => country.code === countryCode);
+  return listed
+    ? { choice: countryCode, custom: "", local: localNumber }
+    : { choice: "other", custom: countryCode ? `+${countryCode}` : "", local: localNumber };
+}
+
 async function responseJson(response: Response) {
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || "Something went wrong.");
@@ -88,7 +98,10 @@ export function AdminDashboard() {
   const [savingControl, setSavingControl] = useState(false);
   const [controlMessage, setControlMessage] = useState("");
   const [controlSucceeded, setControlSucceeded] = useState(false);
+  const [countryChoice, setCountryChoice] = useState("1");
+  const [customCode, setCustomCode] = useState("");
   const [phoneInput, setPhoneInput] = useState("");
+  const [emailInput, setEmailInput] = useState("");
   const [savingPhone, setSavingPhone] = useState(false);
   const [phoneMessage, setPhoneMessage] = useState("");
   const [phoneError, setPhoneError] = useState("");
@@ -104,7 +117,11 @@ export function AdminDashboard() {
   const loadSiteSettings = useCallback(async () => {
     const result = await responseJson(await fetch("/api/admin/settings", { cache: "no-store" }));
     if (typeof result.phone !== "string") throw new Error("The customer service settings response was invalid.");
-    setPhoneInput(result.phone);
+    const fields = contactFields(result.phone, typeof result.phone_code === "string" ? result.phone_code : "");
+    setCountryChoice(fields.choice);
+    setCustomCode(fields.custom);
+    setPhoneInput(fields.local);
+    setEmailInput(typeof result.email === "string" ? result.email : "");
     setPhoneError("");
   }, []);
 
@@ -228,12 +245,21 @@ export function AdminDashboard() {
       const result = await responseJson(await fetch("/api/admin/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phoneInput }),
+        body: JSON.stringify({
+          country_code: countryChoice === "other" ? customCode : countryChoice,
+          local_number: phoneInput,
+          email: emailInput,
+        }),
       }));
-      setPhoneInput(result.phone);
-      setPhoneMessage(`Customer service number saved as ${formatUsPhoneNumber(result.phone)}.`);
+      const fields = contactFields(result.phone, result.phone_code);
+      setCountryChoice(fields.choice);
+      setCustomCode(fields.custom);
+      setPhoneInput(fields.local);
+      setEmailInput(result.email);
+      const saved = [result.phone && formatPhoneNumber(result.phone, result.phone_code), result.email].filter(Boolean).join(" and ");
+      setPhoneMessage(`Customer service details saved: ${saved}.`);
     } catch (saveError) {
-      setPhoneError(saveError instanceof Error ? saveError.message : "Could not save the customer service number.");
+      setPhoneError(saveError instanceof Error ? saveError.message : "Could not save the customer service details.");
     } finally {
       setSavingPhone(false);
     }
@@ -464,31 +490,59 @@ export function AdminDashboard() {
 
           <section className="admin-card" id="site-settings">
             <div className="admin-card-head">
-              <div><h2>Customer service number</h2><p>Shown on the public homepage and in the support panel.</p></div>
-              <span className="settings-badge"><Phone size={13} /> United States</span>
+              <div><h2>Customer service contact</h2><p>Shown on the homepage, tracking pages, and in the support panel.</p></div>
+              <span className="settings-badge"><Phone size={13} /> Phone &amp; email</span>
             </div>
             <form className="settings-form" onSubmit={saveCustomerServicePhone}>
               <div className="settings-copy">
                 <strong>Keep your contact details current.</strong>
-                <span>Enter a US number with 10 digits. Visitors can call it or copy it from your website.</span>
+                <span>Choose the country code, then enter the local number. Add an email address (Gmail or any other) so customers can write to you. You can fill in one or both.</span>
               </div>
-              <div className="settings-input-row">
+              <div className="contact-settings-grid">
                 <div className="form-field">
-                  <label htmlFor="customer-service-phone">Customer service phone</label>
+                  <label htmlFor="customer-service-country">Country code</label>
+                  <select id="customer-service-country" value={countryChoice} onChange={(event) => { setCountryChoice(event.target.value); setPhoneMessage(""); }}>
+                    {COUNTRY_CODES.map((country) => <option key={`${country.code}-${country.name}`} value={country.code}>+{country.code} · {country.name}</option>)}
+                    <option value="other">Other code…</option>
+                  </select>
+                </div>
+                {countryChoice === "other" && (
+                  <div className="form-field">
+                    <label htmlFor="customer-service-custom-code">Dialing code</label>
+                    <input id="customer-service-custom-code" inputMode="numeric" value={customCode} onChange={(event) => { setCustomCode(event.target.value.replace(/[^\d+]/g, "")); setPhoneMessage(""); }} placeholder="+356" />
+                  </div>
+                )}
+                <div className="form-field">
+                  <label htmlFor="customer-service-phone">Phone number</label>
                   <input
                     id="customer-service-phone"
                     type="tel"
-                    autoComplete="tel"
+                    autoComplete="tel-national"
                     value={phoneInput}
                     onChange={(event) => { setPhoneInput(event.target.value); setPhoneMessage(""); }}
-                    placeholder="+1 (555) 234-5678"
+                    placeholder="e.g. 803 123 4567"
                     aria-describedby="customer-service-phone-hint"
-                    required
                   />
-                  <span className="field-hint" id="customer-service-phone-hint">A valid 10-digit US number is required.</span>
+                  <span className="field-hint" id="customer-service-phone-hint">
+                    {phoneInput.trim() ? `Visitors will see ${formatPhoneNumber(`+${(countryChoice === "other" ? customCode : countryChoice).replace(/\D/g, "")}${phoneInput.replace(/\D/g, "").replace(/^0+/, "")}`, countryChoice === "other" ? customCode : countryChoice)}` :"Without the country code. A leading 0 is removed automatically."}
+                  </span>
                 </div>
+                <div className="form-field">
+                  <label htmlFor="customer-service-email">Support email</label>
+                  <input
+                    id="customer-service-email"
+                    type="email"
+                    autoComplete="email"
+                    value={emailInput}
+                    onChange={(event) => { setEmailInput(event.target.value); setPhoneMessage(""); }}
+                    placeholder="e.g. yourcompany@gmail.com"
+                  />
+                  <span className="field-hint">Visitors can tap it to email you.</span>
+                </div>
+              </div>
+              <div className="settings-actions">
                 <button className="primary-button" type="submit" disabled={savingPhone}>
-                  {savingPhone ? "Saving…" : "Save number"} <Save size={14} />
+                  {savingPhone ? "Saving…" : "Save contact details"} <Save size={14} />
                 </button>
               </div>
               {phoneError && <div className="form-error" role="alert">{phoneError}</div>}
