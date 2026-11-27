@@ -30,7 +30,7 @@ Set the public US customer service number in **Admin → Site settings**. Use a 
 | `ADMIN_SESSION_SECRET` | Optional independent secret for signing admin session cookies; defaults to `ADMIN_PASSCODE` |
 
 Use long, unique values for both admin secrets in production. Admin sessions are signed, HTTP-only, same-site cookies that expire after eight hours.
-The simple `temitope@123` passcode configured for local development is not suitable for an internet-facing deployment; replace it with a strong unique passcode before deploying.
+Never commit your passcode or put it in this README. Use a strong, unique passcode in production.
 
 If shipment creation reports a MongoDB TLS handshake error, verify the current `mongodb+srv://` connection string, check that the server's outbound network can reach the cluster, and allowlist the server egress IP in MongoDB Atlas Network Access. Keep TLS certificate verification enabled.
 
@@ -53,3 +53,7 @@ Import the project into Vercel or Netlify, set the environment variables above, 
 - `npm run typecheck`
 - `npm run lint`
 - `npm run build`
+
+## Photo credits
+
+Hero and customer-service photos are from Pexels (free to use under the Pexels License): photos 4487383 and 6170405.

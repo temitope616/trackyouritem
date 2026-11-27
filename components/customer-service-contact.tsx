@@ -24,6 +24,7 @@ export function CustomerServiceContact() {
   return (
     <section className="customer-contact" id="support" aria-labelledby="customer-contact-title">
       <div className="container customer-contact-inner">
+        <div className="customer-contact-photo" aria-hidden="true" />
         <div className="customer-contact-copy">
           <h2 id="customer-contact-title">Customer service</h2>
           <p>Questions about a delivery? Have your tracking number ready when you call. Our team is available Monday–Friday, 8am–8pm ET.</p>

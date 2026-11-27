@@ -1,9 +1,17 @@
+import { ChevronRight, CircleHelp, Headphones, ListChecks, ScanLine } from "lucide-react";
 import { CustomerServiceContact } from "@/components/customer-service-contact";
-import { RoadScene } from "@/components/road-scene";
+import { DeliveryRoute } from "@/components/delivery-route";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TrackingSearch } from "@/components/tracking-search";
 import { STATUS_GUIDE, STATUS_SLUG } from "@/lib/shipment-status";
+
+const QUICK_LINKS = [
+  { href: "#track", title: "Track a package", detail: "Status, estimate, and scan history", icon: ScanLine },
+  { href: "#statuses", title: "Tracking status guide", detail: "What each status means", icon: ListChecks },
+  { href: "#faq", title: "Delivery FAQs", detail: "Holds, delays, and missing numbers", icon: CircleHelp },
+  { href: "#support", title: "Customer service", detail: "Call or message our team", icon: Headphones },
+];
 
 const FAQS = [
   {
@@ -36,14 +44,25 @@ export default function HomePage() {
         <section className="hero" id="track">
           <div className="container hero-inner">
             <h1>Track your package</h1>
-            <p className="hero-description">Enter your tracking number to see where your shipment is, when it’s expected to arrive, and every scan along the way.</p>
+            <p className="hero-description">See where your shipment is, when it’s expected to arrive, and every scan along the way.</p>
             <div className="hero-search-card">
               <TrackingSearch />
               <p className="hero-help">Can’t find your number? <a href="#faq">See where to look</a></p>
             </div>
           </div>
-          <RoadScene />
         </section>
+
+        <nav className="container quick-links" aria-label="Popular tasks">
+          {QUICK_LINKS.map(({ href, title, detail, icon: Icon }) => (
+            <a key={title} href={href} className="quick-link">
+              <Icon size={22} className="quick-link-icon" />
+              <span><strong>{title}</strong><small>{detail}</small></span>
+              <ChevronRight size={16} className="quick-link-arrow" />
+            </a>
+          ))}
+        </nav>
+
+        <DeliveryRoute />
 
         <div className="container info-grid">
           <section className="content-section" id="statuses" aria-labelledby="statuses-title">

@@ -94,33 +94,19 @@ a { color: var(--link); }
 .search-compact .search-field input { height:42px; font-size:15px; }
 .search-compact .search-submit { min-height:44px; min-width:90px; font-size:15px; }
 
-/* ---------- Hero with road scene ---------- */
-.hero { position:relative; overflow:hidden; background:linear-gradient(180deg, var(--navy) 0%, #12355a 100%); color:#fff; }
-.hero-inner { position:relative; z-index:2; padding-top:56px; padding-bottom:28px; }
+/* ---------- Hero ---------- */
+.hero {
+  position:relative; overflow:hidden; color:#fff;
+  background:
+    linear-gradient(90deg, rgb(8 26 46 / 94%) 0%, rgb(8 26 46 / 82%) 38%, rgb(8 26 46 / 35%) 72%, rgb(8 26 46 / 15%) 100%),
+    url("/images/hero-warehouse.jpg") center 42% / cover no-repeat,
+    var(--navy);
+}
+.hero-inner { position:relative; z-index:2; padding-top:72px; padding-bottom:104px; }
 .hero h1 { margin:0 0 10px; font-size:clamp(32px, 4.2vw, 46px); line-height:1.1; letter-spacing:-.8px; font-weight:800; }
 .hero-description { max-width:600px; margin:0 0 26px; color:#c9d5e2; font-size:17px; }
 .hero-search-card { max-width:680px; padding:22px 22px 18px; border-radius:var(--radius-lg); background:var(--surface); color:var(--ink); box-shadow:0 12px 32px rgb(0 0 0 / 25%); }
 .hero-help { margin:12px 0 0; color:var(--muted); font-size:14px; }
-
-.road-scene { position:relative; height:200px; margin-top:-12px; }
-.scene-layer { position:absolute; left:0; right:0; background-repeat:repeat-x; background-position-x:0; }
-.scene-skyline {
-  bottom:78px; height:120px; opacity:.9;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='120' viewBox='0 0 720 120'%3E%3Cg fill='%23173b60'%3E%3Crect x='0' y='70' width='46' height='50'/%3E%3Crect x='52' y='40' width='38' height='80'/%3E%3Crect x='96' y='58' width='60' height='62'/%3E%3Crect x='162' y='22' width='34' height='98'/%3E%3Crect x='170' y='12' width='4' height='10'/%3E%3Crect x='202' y='64' width='52' height='56'/%3E%3Crect x='260' y='48' width='44' height='72'/%3E%3Crect x='310' y='80' width='70' height='40'/%3E%3Crect x='386' y='30' width='40' height='90'/%3E%3Crect x='432' y='56' width='56' height='64'/%3E%3Crect x='494' y='72' width='38' height='48'/%3E%3Crect x='538' y='36' width='48' height='84'/%3E%3Crect x='592' y='62' width='62' height='58'/%3E%3Crect x='660' y='46' width='60' height='74'/%3E%3C/g%3E%3Cg fill='%23ffd36b' opacity='.35'%3E%3Crect x='60' y='50' width='5' height='6'/%3E%3Crect x='76' y='66' width='5' height='6'/%3E%3Crect x='170' y='36' width='5' height='6'/%3E%3Crect x='182' y='60' width='5' height='6'/%3E%3Crect x='270' y='60' width='5' height='6'/%3E%3Crect x='396' y='44' width='5' height='6'/%3E%3Crect x='410' y='72' width='5' height='6'/%3E%3Crect x='548' y='50' width='5' height='6'/%3E%3Crect x='566' y='78' width='5' height='6'/%3E%3Crect x='672' y='60' width='5' height='6'/%3E%3C/g%3E%3C/svg%3E");
-  animation:scroll-skyline 48s linear infinite;
-}
-.scene-lights {
-  bottom:76px; height:170px;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='170' viewBox='0 0 320 170'%3E%3Cellipse cx='76' cy='30' rx='22' ry='12' fill='%23ffd76a' opacity='.14'/%3E%3Crect x='38' y='18' width='4' height='152' fill='%2332536f'/%3E%3Cpath d='M40 22 Q40 14 50 14 H72' fill='none' stroke='%2332536f' stroke-width='3'/%3E%3Crect x='66' y='12' width='18' height='6' rx='2' fill='%23d5dee8'/%3E%3Ccircle cx='205' cy='146' r='16' fill='%231a4068'/%3E%3Ccircle cx='224' cy='140' r='20' fill='%231d466f'/%3E%3Ccircle cx='246' cy='148' r='14' fill='%231a4068'/%3E%3Crect x='190' y='150' width='72' height='20' fill='%231a4068'/%3E%3C/svg%3E");
-  animation:scroll-lights 1.07s linear infinite;
-}
-.scene-road { position:absolute; left:0; right:0; bottom:0; height:78px; background:#232a32; border-top:8px solid #3c5470; box-shadow:inset 0 3px 0 #5a6f86; }
-.scene-lane { position:absolute; left:0; right:0; top:30px; height:4px; background:repeating-linear-gradient(90deg, #e9edf1 0 44px, transparent 44px 90px); background-size:90px 4px; animation:scroll-lane .3s linear infinite; }
-.scene-truck { position:absolute; z-index:1; left:12%; bottom:2px; width:250px; }
-
-@keyframes scroll-skyline { to { background-position-x:-720px; } }
-@keyframes scroll-lights { to { background-position-x:-320px; } }
-@keyframes scroll-lane { to { background-position-x:-90px; } }
 
 /* ---------- Truck ---------- */
 .delivery-truck { display:block; width:100%; height:auto; overflow:visible; }
@@ -133,10 +119,44 @@ a { color: var(--link); }
 @keyframes truck-ride { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-1px); } }
 @keyframes hazard-blink { 50% { opacity:.15; } }
 
+/* ---------- Quick links ---------- */
+.quick-links { position:relative; z-index:3; display:grid; grid-template-columns:repeat(4, 1fr); margin-top:-52px; padding:0; }
+.quick-link { display:flex; align-items:center; gap:14px; min-height:96px; padding:18px 20px; border:1px solid var(--line); border-left-width:0; background:var(--surface); color:var(--ink); text-decoration:none; box-shadow:0 8px 24px rgb(8 26 46 / 10%); transition:background .15s; }
+.quick-link:first-child { border-left-width:1px; border-radius:var(--radius-lg) 0 0 var(--radius-lg); }
+.quick-link:last-child { border-radius:0 var(--radius-lg) var(--radius-lg) 0; }
+.quick-link:hover { background:#f8fafc; }
+.quick-link:hover strong { color:var(--link); text-decoration:underline; }
+.quick-link-icon { flex:none; color:var(--navy); }
+.quick-link span { flex:1; min-width:0; }
+.quick-link strong { display:block; font-size:15px; }
+.quick-link small { display:block; margin-top:2px; color:var(--muted); font-size:13px; }
+.quick-link-arrow { flex:none; color:var(--subtle); }
+
+/* ---------- Route explainer ---------- */
+.route-section { padding:64px 0 24px; }
+.route-head { max-width:620px; margin-bottom:28px; }
+.route-head h2 { margin:0 0 6px; font-size:28px; font-weight:800; letter-spacing:-.5px; }
+.route-head p { margin:0; color:var(--ink-2); font-size:16px; }
+.route-track { padding:28px 28px 24px; border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface); }
+.route-road { --route-truck-w:250px; position:relative; height:140px; overflow:hidden; }
+.route-road::before { content:""; position:absolute; left:0; right:0; bottom:0; height:46px; border-radius:3px; background:linear-gradient(180deg, #2f363e 0%, #262c33 100%); box-shadow:inset 0 3px 0 #475260; }
+.route-lane { position:absolute; left:0; right:0; bottom:20px; height:3px; background:repeating-linear-gradient(90deg, #dfe4e9 0 30px, transparent 30px 64px); }
+.route-truck { position:absolute; z-index:1; bottom:8px; left:calc(-1 * var(--route-truck-w)); width:var(--route-truck-w); animation:route-drive 13s linear infinite; }
+@keyframes route-drive {
+  from { left:calc(-1 * var(--route-truck-w)); }
+  to { left:100%; }
+}
+.route-stops { display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; margin:20px 0 0; padding:0; list-style:none; }
+.route-stops li { position:relative; display:grid; gap:2px; padding-top:14px; border-top:3px solid var(--line); }
+.route-stops li:first-child { border-top-color:var(--accent); }
+.route-stop-icon { display:grid; width:36px; height:36px; place-items:center; margin-bottom:8px; border-radius:50%; background:var(--bg); color:var(--navy); }
+.route-stops strong { font-size:15px; }
+.route-stops li > span:last-child { color:var(--muted); font-size:13.5px; }
+
 /* ---------- Home content ---------- */
-.info-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; padding-top:48px; padding-bottom:48px; }
+.info-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; padding-top:40px; padding-bottom:56px; }
 .content-section { padding:28px; border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface); }
-.content-section h2 { margin:0 0 18px; font-size:22px; letter-spacing:-.3px; }
+.content-section h2 { margin:0 0 18px; font-size:22px; font-weight:800; letter-spacing:-.3px; }
 .status-guide { margin:0; }
 .status-guide-row { display:grid; grid-template-columns:150px 1fr; gap:16px; padding:14px 0; border-top:1px solid var(--line-soft); }
 .status-guide-row:first-child { border-top:0; padding-top:0; }
@@ -155,10 +175,12 @@ a { color: var(--link); }
 .faq-item[open] summary::after { transform:rotate(-135deg); top:24px; }
 .faq-item p { margin:0 0 16px; color:var(--ink-2); font-size:14.5px; }
 
-.customer-contact { padding:44px 0; background:var(--surface); border-top:1px solid var(--line); }
-.customer-contact-inner { position:relative; display:grid; grid-template-columns:1fr auto; align-items:center; gap:32px; }
-.customer-contact-copy h2 { margin:0 0 8px; font-size:24px; letter-spacing:-.3px; }
-.customer-contact-copy p { max-width:520px; margin:0; color:var(--ink-2); }
+.customer-contact { padding:56px 0; background:var(--surface); border-top:1px solid var(--line); }
+.customer-contact-inner { position:relative; display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); grid-template-rows:auto auto; column-gap:48px; row-gap:20px; align-items:end; }
+.customer-contact-photo { grid-row:1 / span 2; align-self:stretch; min-height:260px; border-radius:var(--radius-lg); background:url("/images/parcels-shelf.jpg") center 40% / cover no-repeat, var(--bg); }
+.customer-contact-copy h2 { margin:0 0 8px; font-size:28px; font-weight:800; letter-spacing:-.5px; }
+.customer-contact-copy p { max-width:520px; margin:0; color:var(--ink-2); font-size:16px; }
+.customer-contact-card { align-self:start; }
 .customer-contact-card { display:flex; align-items:center; gap:16px; padding:18px 20px; border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--bg); }
 .customer-contact-icon { flex:none; width:44px; height:44px; display:grid; place-items:center; border-radius:50%; background:var(--navy); color:#fff; }
 .customer-contact-detail { display:grid; gap:2px; min-width:0; }
@@ -448,9 +470,10 @@ a { color: var(--link); }
 /* ---------- Motion preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior:auto; }
-  .scene-layer, .scene-lane, .progress-lane, .live-dot,
+  .route-lane, .route-truck, .progress-lane, .live-dot,
   .delivery-truck .truck-wheel-spin, .delivery-truck .truck-body, .delivery-truck .truck-hazard { animation:none !important; }
   .progress-truck, .progress-travelled { transition:none; }
+  .route-truck { left:8%; }
 }
 
 /* ---------- Responsive ---------- */
@@ -462,7 +485,12 @@ a { color: var(--link); }
   .admin-sidebar { display:none; }
   .admin-stats { grid-template-columns:repeat(2, 1fr); }
   .admin-card-head { align-items:flex-start; flex-direction:column; }
-  .customer-contact-inner { grid-template-columns:1fr; gap:20px; }
+  .customer-contact-inner { grid-template-columns:1fr; grid-template-rows:auto; gap:20px; }
+  .customer-contact-photo { grid-row:auto; min-height:200px; }
+  .quick-links { grid-template-columns:repeat(2, 1fr); }
+  .quick-link, .quick-link:first-child, .quick-link:last-child { border-width:1px; border-radius:0; margin:0 -1px -1px 0; }
+  .route-stops { grid-template-columns:repeat(2, 1fr); row-gap:20px; }
+  .route-truck { animation-duration:10s; }
 }
 @media (max-width: 720px) {
   .container { padding:0 16px; }
@@ -471,11 +499,20 @@ a { color: var(--link); }
   .main-nav-inner { min-height:58px; }
   .nav-links a { padding:0 8px; font-size:14px; }
   .nav-links a:nth-child(n+2):not(:last-child) { display:none; }
-  .hero-inner { padding-top:36px; }
+  .nav-links { min-width:0; }
+  .hero-inner { padding-top:40px; padding-bottom:84px; }
+  .hero { background-position:0 0, 62% 40%, 0 0; }
+  .quick-links { grid-template-columns:1fr; margin-top:-44px; }
+  .quick-link { min-height:72px; padding:14px 16px; }
+  .route-section { padding-top:44px; }
+  .route-head h2, .customer-contact-copy h2 { font-size:24px; }
+  .route-track { padding:20px 16px 18px; }
+  .route-road { --route-truck-w:160px; height:100px; }
+  .route-road::before { height:36px; }
+  .route-lane { bottom:16px; }
+  .route-truck { animation-duration:7s; }
   .hero-description { font-size:15.5px; }
   .hero-search-card { padding:16px; }
-  .road-scene { height:170px; }
-  .scene-truck { width:190px; left:6%; }
   .status-guide-row { grid-template-columns:1fr; gap:6px; }
   .content-section { padding:20px; }
   .footer-grid { grid-template-columns:1fr 1fr; }
@@ -514,6 +551,10 @@ a { color: var(--link); }
   .form-field.full { grid-column:auto; }
   .image-picker { flex-direction:column; }
   .danger-zone { flex-direction:column; align-items:flex-start; }
+}
+@media (max-width: 480px) {
+  .nav-links a:last-child { display:none; }
+  .brand-word { font-size:18px; }
 }
 @media (max-width: 420px) {
   .search-row { flex-wrap:wrap; }
