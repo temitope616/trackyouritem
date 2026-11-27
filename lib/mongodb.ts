@@ -1,4 +1,4 @@
-import { MongoClient, ObjectId, type Collection, type Db } from "mongodb";
+import { Binary, MongoClient, ObjectId, type Collection, type Db } from "mongodb";
 import type { Checkpoint, Shipment, ShipmentStatus, SupportRequest } from "@/lib/types";
 
 type CheckpointDocument = {
@@ -6,6 +6,13 @@ type CheckpointDocument = {
   location: string;
   status_description: string;
   timestamp: Date;
+};
+
+export type ShipmentImage = {
+  /** Omitted when the document is loaded with SHIPMENT_PROJECTION. */
+  data?: Binary;
+  content_type: string;
+  updated_at: Date;
 };
 
 export type ShipmentDocument = {
@@ -17,8 +24,12 @@ export type ShipmentDocument = {
   pause_reason: string | null;
   estimated_delivery: Date | null;
   created_at: Date;
+  image?: ShipmentImage | null;
   shipment_checkpoints: CheckpointDocument[];
 };
+
+/** Leaves the image bytes out of shipment reads; images are served by their own route. */
+export const SHIPMENT_PROJECTION = { "image.data": 0 } as const;
 
 type SupportRequestDocument = {
   name: string;
@@ -120,6 +131,9 @@ export function serializeShipment(
     pause_reason: document.pause_reason,
     estimated_delivery: isoDate(document.estimated_delivery),
     created_at: isoDate(document.created_at) || "",
+    image_url: document.image
+      ? `/api/shipments/${encodeURIComponent(document.tracking_id)}/image?v=${new Date(document.image.updated_at).getTime()}`
+      : null,
     shipment_checkpoints: checkpoints,
   };
 }
@@ -128,4 +142,4 @@ export function newObjectId(): ObjectId {
   return new ObjectId();
 }
 
-export { ObjectId };
+export { Binary, ObjectId };

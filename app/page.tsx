@@ -1,91 +1,79 @@
-import Link from "next/link";
-import {
-  Check, Clock3, Headphones, MapPin,
-  PackageCheck, ScanLine, ShieldCheck, Truck,
-} from "lucide-react";
 import { CustomerServiceContact } from "@/components/customer-service-contact";
+import { RoadScene } from "@/components/road-scene";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import { TrackingSearch } from "@/components/tracking-search";
+import { STATUS_GUIDE, STATUS_SLUG } from "@/lib/shipment-status";
 
-const journeyStages = [
-  { title: "Shipment received", detail: "The sender has shared your tracking details.", icon: ScanLine },
-  { title: "Moving through the network", detail: "See the latest scan and its location.", icon: Truck },
-  { title: "Out for delivery", detail: "Check the final update as delivery approaches.", icon: MapPin },
+const FAQS = [
+  {
+    question: "Where do I find my tracking number?",
+    answer: "Your tracking number is in the shipping confirmation email or text from the sender, and on the shipping label. It is 10 to 50 letters and numbers long, with no spaces.",
+  },
+  {
+    question: "How often is tracking updated?",
+    answer: "A new event is added each time your package is scanned or its status changes. A tracking page that is open checks for new events every 15 seconds, so you don’t need to refresh it.",
+  },
+  {
+    question: "My shipment is on hold. What should I do?",
+    answer: "The reason for the hold is shown at the top of the tracking page. If it asks for information, or the hold lasts more than two business days, contact customer service with your tracking number.",
+  },
+  {
+    question: "Why did my estimated delivery date change?",
+    answer: "Estimates are updated when weather, volume, or a delivery exception affects the route. The tracking page always shows the latest estimate.",
+  },
+  {
+    question: "The tracking number isn’t found.",
+    answer: "Check that the number matches your confirmation exactly, without spaces. If it still isn’t found, contact customer service and we’ll look it up for you.",
+  },
 ];
 
 export default function HomePage() {
   return (
-    <main className="page-shell">
-      <header className="topbar">
-        <Link className="brand" href="/">
-          <span className="brand-mark"><PackageCheck size={19} strokeWidth={2.2} /></span>
-          parcelpilot
-        </Link>
-        <nav className="nav-links" aria-label="Main navigation">
-          <a href="#how-it-works">How it works</a>
-          <a href="#support">Customer service</a>
-          <Link className="nav-admin" href="/admin">Admin</Link>
-        </nav>
-      </header>
-
-      <section className="hero">
-        <div className="hero-copy">
-          <div className="eyebrow"><span className="eyebrow-dot" /> Clear updates. Less guesswork.</div>
-          <h1>Know where your delivery <span>stands.</span></h1>
-          <p className="hero-description">
-            Look up a shipment to review its latest status, delivery estimate, and recorded checkpoints in one place.
-          </p>
-          <TrackingSearch />
-          <div className="hero-footnote"><ShieldCheck size={14} /> Your tracking details are private and secure.</div>
-        </div>
-
-        <aside className="journey-card" aria-label="How shipment tracking updates work">
-          <div className="journey-card-head">
-            <span className="journey-overline">A clearer delivery journey</span>
-            <span className="journey-card-icon"><PackageCheck size={19} /></span>
+    <>
+      <SiteHeader />
+      <main>
+        <section className="hero" id="track">
+          <div className="container hero-inner">
+            <h1>Track your package</h1>
+            <p className="hero-description">Enter your tracking number to see where your shipment is, when it’s expected to arrive, and every scan along the way.</p>
+            <div className="hero-search-card">
+              <TrackingSearch />
+              <p className="hero-help">Can’t find your number? <a href="#faq">See where to look</a></p>
+            </div>
           </div>
-          <h2>From the first scan to the front door.</h2>
-          <p className="journey-intro">Each update is shown in order, with the time and location provided for that shipment.</p>
-          <ol className="journey-stages">
-            {journeyStages.map(({ title, detail, icon: Icon }, index) => (
-              <li key={title}>
-                <span className={`journey-stage-icon ${index === 0 ? "complete" : ""}`}>
-                  {index === 0 ? <Check size={14} /> : <Icon size={14} />}
-                </span>
-                <span className="journey-stage-copy"><strong>{title}</strong><small>{detail}</small></span>
-                {index < journeyStages.length - 1 && <span className="journey-connector" aria-hidden="true" />}
-              </li>
-            ))}
-          </ol>
-          <div className="journey-note"><Clock3 size={14} /> Updates appear as shipment activity is recorded.</div>
-        </aside>
-      </section>
+          <RoadScene />
+        </section>
 
-      <section className="stats-strip" aria-label="Tracking features">
-        <div className="stat-item"><span className="stat-icon"><Clock3 size={17} /></span><div className="stat-copy"><strong>Latest recorded status</strong><span>See where the delivery stands</span></div></div>
-        <div className="stat-item"><span className="stat-icon"><MapPin size={17} /></span><div className="stat-copy"><strong>Shipment checkpoints</strong><span>Review location and scan history</span></div></div>
-        <div className="stat-item"><span className="stat-icon"><Headphones size={17} /></span><div className="stat-copy"><strong>Customer service</strong><span>Get help with a delivery</span></div></div>
-      </section>
+        <div className="container info-grid">
+          <section className="content-section" id="statuses" aria-labelledby="statuses-title">
+            <h2 id="statuses-title">What your tracking status means</h2>
+            <dl className="status-guide">
+              {STATUS_GUIDE.map(({ status, description }) => (
+                <div className="status-guide-row" key={status}>
+                  <dt><span className={`status-badge s-${STATUS_SLUG[status]}`}>{status === "On Hold / Paused" ? "On hold" : status}</span></dt>
+                  <dd>{description}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
 
-      <section className="how-section" id="how-it-works">
-        <div className="section-heading">
-          <div className="eyebrow"><span className="eyebrow-dot" /> Straightforward by design</div>
-          <h2>Everything you need to follow a delivery.</h2>
-          <p>Use the tracking number from your sender to find the shipment details they have shared.</p>
+          <section className="content-section" id="faq" aria-labelledby="faq-title">
+            <h2 id="faq-title">Frequently asked questions</h2>
+            <div className="faq-list">
+              {FAQS.map(({ question, answer }) => (
+                <details className="faq-item" key={question}>
+                  <summary>{question}</summary>
+                  <p>{answer}</p>
+                </details>
+              ))}
+            </div>
+          </section>
         </div>
-        <div className="steps-grid">
-          <article className="step-card"><div className="step-number">01</div><h3>Find your tracking number</h3><p>Look in the order confirmation or shipping email from the sender.</p></article>
-          <article className="step-card"><div className="step-number">02</div><h3>Enter it above</h3><p>We’ll look up the matching shipment record and its latest available details.</p></article>
-          <article className="step-card"><div className="step-number">03</div><h3>Check back when you need to</h3><p>See new checkpoints as they are added to the shipment.</p></article>
-        </div>
-      </section>
 
-      <CustomerServiceContact />
-
-      <footer className="footer">
-        <div className="footer-brand"><span className="brand-mark" style={{ width: 25, height: 25, borderRadius: 8 }}><PackageCheck size={14} /></span> parcelpilot</div>
-        <span>Clear updates for the deliveries that matter.</span>
-        <span>© {new Date().getFullYear()} ParcelPilot</span>
-      </footer>
-    </main>
+        <CustomerServiceContact />
+      </main>
+      <SiteFooter />
+    </>
   );
 }

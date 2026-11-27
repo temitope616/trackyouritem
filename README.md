@@ -13,7 +13,7 @@ A responsive shipment-tracking portal built with Next.js App Router, TypeScript,
 ## View the app
 
 - Public tracking site: `http://localhost:3000`
-- Admin dashboard: `http://localhost:3000/admin`
+- Admin dashboard: `http://localhost:3000/<ADMIN_PATH>` (for example `/staff-portal-1234`). The dashboard is not linked from the public site, and `/admin` returns 404.
 
 Sign in to the dashboard with the `ADMIN_PASSCODE` value in `.env.local`. Set `MONGODB_URI` to your MongoDB Atlas or local MongoDB connection string and optionally choose a database with `MONGODB_DB`. Shipment management, tracking, and support request storage need a reachable MongoDB instance.
 
@@ -26,12 +26,17 @@ Set the public US customer service number in **Admin → Site settings**. Use a 
 | `MONGODB_URI` | Server-only MongoDB connection string |
 | `MONGODB_DB` | Database name (defaults to `parcelpilot`) |
 | `ADMIN_PASSCODE` | Passcode for `/admin` |
+| `ADMIN_PATH` | Private URL path for the admin dashboard (4–64 letters, numbers, or dashes). Defaults to `control-panel`; set your own unguessable value |
 | `ADMIN_SESSION_SECRET` | Optional independent secret for signing admin session cookies; defaults to `ADMIN_PASSCODE` |
 
 Use long, unique values for both admin secrets in production. Admin sessions are signed, HTTP-only, same-site cookies that expire after eight hours.
 The simple `temitope@123` passcode configured for local development is not suitable for an internet-facing deployment; replace it with a strong unique passcode before deploying.
 
 If shipment creation reports a MongoDB TLS handshake error, verify the current `mongodb+srv://` connection string, check that the server's outbound network can reach the cluster, and allowlist the server egress IP in MongoDB Atlas Network Access. Keep TLS certificate verification enabled.
+
+## Shipment photos and editing
+
+In **Package controls**, admins can edit a shipment's tracking number, recipient, addresses, and estimated delivery date, remove travel-history events, delete the shipment, and upload a photo. Photos are resized in the browser (max 1600px, under 2.5 MB), stored with the shipment in MongoDB, and shown on the public tracking page.
 
 ## Tracking and privacy
 

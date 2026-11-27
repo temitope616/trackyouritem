@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, Check, Copy, Phone } from "lucide-react";
+import { Check, Copy, Phone } from "lucide-react";
 import { useCustomerServicePhone } from "@/components/use-customer-service-phone";
 
 export function CustomerServiceContact() {
@@ -23,34 +23,38 @@ export function CustomerServiceContact() {
 
   return (
     <section className="customer-contact" id="support" aria-labelledby="customer-contact-title">
-      <div className="customer-contact-icon"><Phone size={19} /></div>
-      <div className="customer-contact-copy">
-        <span className="customer-contact-kicker">US customer service</span>
-        <h2 id="customer-contact-title">Prefer to talk?</h2>
-        {loading ? (
-          <p>Loading the current customer service number…</p>
-        ) : error ? (
-          <p role="alert">{error}</p>
-        ) : phone ? (
-          <a className="customer-contact-number" href={`tel:${phone}`}>{displayPhone}</a>
-        ) : (
-          <p>Our customer service number will appear here once it’s set by the team.</p>
-        )}
-      </div>
-      {phone && (
-        <div className="customer-contact-actions">
-          <a className="primary-button" href={`tel:${phone}`}>Call customer service <ArrowUpRight size={15} /></a>
-          <button className="outline-button" type="button" onClick={() => void copyNumber()}>
-            {copied ? <Check size={14} /> : <Copy size={14} />}
-            {copied ? "Copied" : "Copy number"}
-          </button>
-          <span className="screen-reader-only" role="status">{copyError || (copied ? "Customer service number copied." : "")}</span>
+      <div className="container customer-contact-inner">
+        <div className="customer-contact-copy">
+          <h2 id="customer-contact-title">Customer service</h2>
+          <p>Questions about a delivery? Have your tracking number ready when you call. Our team is available Monday–Friday, 8am–8pm ET.</p>
         </div>
-      )}
-      {!phone && !loading && !error && (
-        <a className="outline-button customer-contact-admin" href="/admin">Set up customer service <ArrowUpRight size={14} /></a>
-      )}
-      {copyError && <p className="customer-contact-copy-error" role="alert">{copyError}</p>}
+        <div className="customer-contact-card">
+          <span className="customer-contact-icon"><Phone size={20} /></span>
+          <div className="customer-contact-detail">
+            <span className="customer-contact-kicker">Call us</span>
+            {loading ? (
+              <span className="customer-contact-muted">Loading…</span>
+            ) : error ? (
+              <span className="customer-contact-muted" role="alert">{error}</span>
+            ) : phone ? (
+              <a className="customer-contact-number" href={`tel:${phone}`}>{displayPhone}</a>
+            ) : (
+              <span className="customer-contact-muted">Use the support button at the bottom right of a tracking page to send us a message.</span>
+            )}
+          </div>
+          {phone && (
+            <div className="customer-contact-actions">
+              <a className="primary-button" href={`tel:${phone}`}>Call now</a>
+              <button className="outline-button" type="button" onClick={() => void copyNumber()}>
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+                {copied ? "Copied" : "Copy"}
+              </button>
+              <span className="screen-reader-only" role="status">{copied ? "Customer service number copied." : ""}</span>
+            </div>
+          )}
+        </div>
+        {copyError && <p className="customer-contact-copy-error" role="alert">{copyError}</p>}
+      </div>
     </section>
   );
 }
