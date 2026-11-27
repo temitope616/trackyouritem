@@ -8,6 +8,9 @@ import {
 } from "lucide-react";
 import type { Shipment, ShipmentStatus, SupportRequest } from "@/lib/types";
 import { formatUsPhoneNumber } from "@/lib/support-phone";
+import { BrandLink } from "@/components/brand";
+import { ImagePicker } from "@/components/image-picker";
+import { ShipmentEditor } from "@/components/shipment-editor";
 
 type CarrierStyle = "FedEx" | "UPS" | "USPS";
 type DateFilter = "all" | "today" | "week" | "custom";
@@ -75,6 +78,7 @@ export function AdminDashboard() {
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<ShipmentForm>(EMPTY_FORM);
+  const [createImage, setCreateImage] = useState<string | null | undefined>(undefined);
   const [carrier, setCarrier] = useState<CarrierStyle>("FedEx");
   const [formError, setFormError] = useState("");
   const [controlStatus, setControlStatus] = useState<ShipmentStatus>("In Transit");
@@ -83,6 +87,7 @@ export function AdminDashboard() {
   const [checkpointDescription, setCheckpointDescription] = useState("");
   const [savingControl, setSavingControl] = useState(false);
   const [controlMessage, setControlMessage] = useState("");
+  const [controlSucceeded, setControlSucceeded] = useState(false);
   const [phoneInput, setPhoneInput] = useState("");
   const [savingPhone, setSavingPhone] = useState(false);
   const [phoneMessage, setPhoneMessage] = useState("");
@@ -133,12 +138,19 @@ export function AdminDashboard() {
 
   const selectedShipment = shipments.find((shipment) => shipment.id === selectedId);
 
+  const selectedStatus = selectedShipment?.status;
+  const selectedPauseReason = selectedShipment?.pause_reason;
+
   useEffect(() => {
-    if (!selectedShipment) return;
-    setControlStatus(selectedShipment.status);
-    setPauseReason(selectedShipment.pause_reason || "");
+    if (!selectedStatus) return;
+    setControlStatus(selectedStatus);
+    setPauseReason(selectedPauseReason || "");
+  }, [selectedId, selectedStatus, selectedPauseReason]);
+
+  useEffect(() => {
     setControlMessage("");
-  }, [selectedId, selectedShipment, selectedShipment?.status, selectedShipment?.pause_reason]);
+    setControlSucceeded(false);
+  }, [selectedId]);
 
   const filteredShipments = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -227,6 +239,16 @@ export function AdminDashboard() {
     }
   }
 
+  function replaceShipment(updated: Shipment) {
+    setShipments((current) => current.map((shipment) => shipment.id === updated.id ? updated : shipment));
+  }
+
+  function removeShipment(id: string) {
+    const remaining = shipments.filter((shipment) => shipment.id !== id);
+    setShipments(remaining);
+    setSelectedId(remaining[0]?.id || "");
+  }
+
   function updateForm(field: keyof ShipmentForm, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
   }
@@ -239,12 +261,13 @@ export function AdminDashboard() {
       const result = await responseJson(await fetch("/api/admin/shipments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, image: createImage || undefined }),
       }));
       setShipments((current) => [result.shipment as Shipment, ...current]);
       setSelectedId(result.shipment.id);
       setCreateOpen(false);
       setForm(EMPTY_FORM);
+      setCreateImage(undefined);
     } catch (createError) {
       setFormError(createError instanceof Error ? createError.message : "Could not create shipment.");
     } finally {
@@ -256,6 +279,7 @@ export function AdminDashboard() {
     event.preventDefault();
     if (!selectedShipment) return;
     setControlMessage("");
+    setControlSucceeded(false);
     if (controlStatus === "On Hold / Paused" && !pauseReason.trim()) {
       setControlMessage("Add a clear pause reason before putting this shipment on hold.");
       return;
@@ -286,6 +310,7 @@ export function AdminDashboard() {
       setShipments((current) => current.map((shipment) => shipment.id === selectedShipment.id ? result.shipment as Shipment : shipment));
       setCheckpointLocation("");
       setCheckpointDescription("");
+      setControlSucceeded(true);
       setControlMessage("Shipment status and checkpoints saved.");
     } catch (saveError) {
       setControlMessage(saveError instanceof Error ? saveError.message : "Could not save shipment changes.");
@@ -295,13 +320,13 @@ export function AdminDashboard() {
   }
 
   if (authenticated === null || (authenticated && loading)) {
-    return <main className="admin-shell"><header className="topbar"><Link className="brand" href="/"><span className="brand-mark"><PackageCheck size={19} /></span> parcelpilot</Link></header><div className="loading-state"><div><div className="loading-spinner" /><p style={{ color: "#89958f", fontSize: 12, marginTop: 14 }}>Loading secure workspace…</p></div></div></main>;
+    return <main className="admin-shell"><header className="topbar"><BrandLink /></header><div className="loading-state"><div><div className="loading-spinner" /><p>Loading secure workspace…</p></div></div></main>;
   }
 
   if (!authenticated) {
     return (
       <main className="admin-shell">
-        <header className="topbar"><Link className="brand" href="/"><span className="brand-mark"><PackageCheck size={19} /></span> parcelpilot</Link><Link href="/" className="nav-links" style={{ textDecoration: "none" }}>Back to tracking</Link></header>
+        <header className="topbar"><BrandLink /><Link href="/" className="text-button">Back to tracking site</Link></header>
         <div className="admin-login-wrap">
           <section className="login-card">
             <span className="login-icon"><ShieldCheck size={21} /></span>
@@ -321,7 +346,7 @@ export function AdminDashboard() {
   return (
     <main className="admin-shell">
       <header className="topbar">
-        <Link className="brand" href="/"><span className="brand-mark"><PackageCheck size={19} /></span> parcelpilot</Link>
+        <div className="topbar-left"><BrandLink /><span className="topbar-tag">Operations</span></div>
         <div className="admin-actions"><span className="connection-note"><span /> Secure admin session</span><button className="outline-button" type="button" onClick={logout}><LogOut size={13} /> Sign out</button></div>
       </header>
       <div className="admin-layout">
@@ -368,11 +393,17 @@ export function AdminDashboard() {
                 <tbody>
                   {filteredShipments.length ? filteredShipments.map((shipment) => (
                     <tr key={shipment.id}>
-                      <td className="table-name">{shipment.recipient_name}<span className="table-sub">{shipment.delivery_address}</span></td>
+                      <td className="table-name">
+                        <div className="table-name-wrap">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- served by our own API route */}
+                          {shipment.image_url ? <img className="table-thumb" src={shipment.image_url} alt="" /> : <span className="table-thumb empty" aria-hidden="true"><PackageCheck size={14} /></span>}
+                          <div>{shipment.recipient_name}<span className="table-sub">{shipment.delivery_address}</span></div>
+                        </div>
+                      </td>
                       <td>{shipment.tracking_id}</td>
                       <td><span className={`table-status ${shipment.status === "On Hold / Paused" ? "hold" : shipment.status === "Delivered" ? "delivered" : ""}`}><span className="eyebrow-dot" style={{ width: 5, height: 5, boxShadow: "none", background: shipment.status === "On Hold / Paused" ? "#d19748" : shipment.status === "Delivered" ? "#6589a0" : "#62a078" }} />{shipment.status}</span></td>
                       <td>{formatDate(shipment.created_at, { month: "short", day: "numeric" })}</td>
-                      <td>{formatDate(shipment.estimated_delivery, { month: "short", day: "numeric", year: "numeric" })}</td>
+                      <td>{formatDate(shipment.estimated_delivery, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</td>
                       <td><div className="table-action"><button type="button" aria-label={`Manage ${shipment.recipient_name}`} title="Manage shipment" onClick={() => { setSelectedId(shipment.id); document.getElementById("controls")?.scrollIntoView({ behavior: "smooth" }); }}><ChevronDown size={14} /></button></div></td>
                     </tr>
                   )) : <tr><td className="table-empty" colSpan={6}>No shipments match these filters. Create one to get started.</td></tr>}
@@ -405,14 +436,16 @@ export function AdminDashboard() {
           </section>
 
           <section className="admin-card" id="controls">
-            <div className="admin-card-head"><div><h2>Package controls</h2><p>Update status, pause details, and transit checkpoints.</p></div>
+            <div className="admin-card-head"><div><h2>Package controls</h2><p>Update status and checkpoints, edit shipment details and photo, or delete a shipment.</p></div>
               <select className="filter-select shipment-select" aria-label="Select shipment to manage" value={selectedId} onChange={(event) => setSelectedId(event.target.value)}>
                 {!shipmentGroups.length && <option value="">No shipments yet</option>}
                 {shipmentGroups.map(([date, group]) => <optgroup label={date} key={date}>{group.map((shipment) => <option value={shipment.id} key={shipment.id}>{shipment.recipient_name} · {shipment.tracking_id}</option>)}</optgroup>)}
               </select>
             </div>
             {!selectedShipment ? <div className="table-empty">Create a shipment to use package controls.</div> : (
-              <form onSubmit={saveControl}>
+              <>
+              <form onSubmit={saveControl} className="editor-section">
+                <div className="editor-section-head"><h3>Status &amp; new checkpoint</h3></div>
                 <div className="control-row">
                   <div className="form-field"><label htmlFor="status-control">Current status</label><select id="status-control" value={controlStatus} onChange={(event) => setControlStatus(event.target.value as ShipmentStatus)}>{STATUSES.map((status) => <option key={status}>{status}</option>)}</select></div>
                   <button className="primary-button" type="submit" disabled={savingControl}>{savingControl ? "Saving…" : "Save status & checkpoint"} <Check size={13} /></button>
@@ -422,8 +455,10 @@ export function AdminDashboard() {
                   <div className="form-field"><label htmlFor="checkpoint-location">Checkpoint location <span className="field-hint">(optional)</span></label><input id="checkpoint-location" value={checkpointLocation} onChange={(event) => setCheckpointLocation(event.target.value)} placeholder="e.g. Oakland, CA sorting facility" /></div>
                   <div className="form-field"><label htmlFor="checkpoint-description">Status update <span className="field-hint">(optional)</span></label><input id="checkpoint-description" value={checkpointDescription} onChange={(event) => setCheckpointDescription(event.target.value)} placeholder="e.g. Arrived at regional facility" /></div>
                 </div>
-                {controlMessage && <div className={controlMessage.startsWith("Shipment updated") ? "form-success" : "form-error"} style={{ margin: "0 19px 17px" }} role="status">{controlMessage}</div>}
+                {controlMessage && <div className={controlSucceeded ? "form-success" : "form-error"} style={{ margin: "0 19px 17px" }} role="status">{controlMessage}</div>}
               </form>
+              <ShipmentEditor key={selectedShipment.id} shipment={selectedShipment} onUpdated={replaceShipment} onDeleted={removeShipment} />
+              </>
             )}
           </section>
 
@@ -480,6 +515,7 @@ export function AdminDashboard() {
                   <div className="form-field full"><label htmlFor="delivery-address">Delivery address</label><textarea id="delivery-address" value={form.delivery_address} onChange={(event) => updateForm("delivery_address", event.target.value)} placeholder="Street, city, state, ZIP" required /></div>
                   <div className="form-field full"><label htmlFor="origin-address">Origin address</label><textarea id="origin-address" value={form.origin_address} onChange={(event) => updateForm("origin_address", event.target.value)} placeholder="Where the shipment is coming from" required /></div>
                   <div className="form-field full"><label htmlFor="estimated-delivery">Estimated delivery date</label><input id="estimated-delivery" type="date" value={form.estimated_delivery} onChange={(event) => updateForm("estimated_delivery", event.target.value)} /></div>
+                  <div className="form-field full"><span className="form-label">Shipment photo <span className="field-hint">(optional)</span></span><ImagePicker currentUrl={null} value={createImage} onChange={setCreateImage} disabled={creating} /></div>
                 </div>
               </div>
               <footer className="modal-footer"><button className="outline-button" type="button" onClick={() => setCreateOpen(false)} disabled={creating}>Cancel</button><button className="primary-button" type="submit" disabled={creating}>{creating ? "Creating…" : "Create shipment"} <PackageCheck size={13} /></button></footer>

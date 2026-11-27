@@ -22,6 +22,7 @@ export type Shipment = {
   pause_reason: string | null;
   estimated_delivery: string | null;
   created_at: string;
+  image_url: string | null;
   shipment_checkpoints: Checkpoint[];
 };
 

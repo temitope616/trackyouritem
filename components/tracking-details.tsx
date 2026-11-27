@@ -1,37 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import {
-  AlertTriangle, ArrowLeft, CalendarDays, Check, ChevronRight, Clock3,
-  Headphones, PackageCheck, ShieldCheck, Truck,
-} from "lucide-react";
-import type { Checkpoint, Shipment, ShipmentStatus } from "@/lib/types";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Check, ChevronRight, Copy, Phone } from "lucide-react";
+import type { Checkpoint, Shipment } from "@/lib/types";
+import { ShipmentProgress } from "@/components/shipment-progress";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import { SupportWidget } from "@/components/support-widget";
+import { TrackingSearch } from "@/components/tracking-search";
 import { useCustomerServicePhone } from "@/components/use-customer-service-phone";
+import { formatDeliveryDate, STATUS_CAPTION, STATUS_HEADLINE, STATUS_SLUG } from "@/lib/shipment-status";
 
 type Props = { trackingId: string };
 type ShipmentResponse = { shipment: Shipment; checkpoints: Checkpoint[] };
 
-const statusCaptions: Record<ShipmentStatus, string> = {
-  "In Transit": "Your package is making its way to you.",
-  "Out for Delivery": "Your package is with the local delivery team.",
-  "On Hold / Paused": "The shipment is temporarily paused.",
-  Delivered: "Your package has been delivered.",
-};
-
-function formatDate(value: string | null, options: Intl.DateTimeFormatOptions) {
-  if (!value) return "To be confirmed";
+function formatLocal(value: string, options: Intl.DateTimeFormatOptions) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "To be confirmed" : new Intl.DateTimeFormat("en-US", options).format(date);
+  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("en-US", options).format(date);
 }
 
 export function TrackingDetails({ trackingId }: Props) {
-  const { phone } = useCustomerServicePhone();
+  const { phone, displayPhone } = useCustomerServicePhone();
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
 
   const loadShipment = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -64,110 +59,167 @@ export function TrackingDetails({ trackingId }: Props) {
     return () => window.clearInterval(intervalId);
   }, [loadShipment]);
 
-  const sortedCheckpoints = [...checkpoints].sort(
-    (first, second) => new Date(second.timestamp).getTime() - new Date(first.timestamp).getTime()
-  );
+  const historyByDay = useMemo(() => {
+    const sorted = [...checkpoints].sort(
+      (first, second) => new Date(second.timestamp).getTime() - new Date(first.timestamp).getTime()
+    );
+    const groups = new Map<string, Checkpoint[]>();
+    for (const checkpoint of sorted) {
+      const day = formatLocal(checkpoint.timestamp, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+      groups.set(day, [...(groups.get(day) || []), checkpoint]);
+    }
+    return [...groups.entries()];
+  }, [checkpoints]);
+
+  const latest = historyByDay[0]?.[1][0];
+
+  async function copyTrackingNumber() {
+    if (!shipment) return;
+    try {
+      await navigator.clipboard.writeText(shipment.tracking_id);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  const estimate = shipment && formatDeliveryDate(shipment.estimated_delivery, { weekday: "long", month: "long", day: "numeric" });
 
   return (
-    <main className="subpage">
-      <header className="topbar">
-        <Link className="brand" href="/">
-          <span className="brand-mark"><PackageCheck size={19} strokeWidth={2.2} /></span>
-          parcelpilot
-        </Link>
-        <nav className="nav-links" aria-label="Main navigation">
-          <Link href="/">Track another package <ArrowLeft size={13} /></Link>
-          <a className="nav-admin" href={phone ? `tel:${phone}` : "/#support"}><Headphones size={14} /> Need help?</a>
-        </nav>
-      </header>
-
-      <div className="subpage-main">
-        <div className="breadcrumb"><Link href="/">Home</Link><ChevronRight size={13} /> Track a package</div>
-        {loading ? (
-          <div className="panel loading-state"><div><div className="loading-spinner" /><p style={{ color: "#89958f", fontSize: 12, marginTop: 14 }}>Finding your shipment…</p></div></div>
-        ) : error || !shipment ? (
-          <div className="panel error-state">
-            <div>
-              <span className="empty-icon"><PackageCheck size={22} /></span>
-              <h2>We couldn&apos;t find that package</h2>
-              <p>{error || "Double-check the tracking number and try again. Tracking numbers are case-insensitive."}</p>
-              <Link className="primary-button small-button" href="/">Try another number <ArrowLeft size={13} /></Link>
-            </div>
+    <>
+      <SiteHeader />
+      <main className="track-page">
+        <div className="track-bar">
+          <div className="container track-bar-inner">
+            <nav className="breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link><ChevronRight size={13} /> <span>Tracking</span></nav>
+            <TrackingSearch variant="compact" />
           </div>
-        ) : (
-          <>
-            <div className="track-heading">
-              <div><h1>Your delivery, at a glance.</h1><p>Here&apos;s the latest on your package&apos;s journey.</p></div>
-              <div className="shipment-id">{shipment.tracking_id}</div>
-            </div>
+        </div>
 
-            {shipment.status === "On Hold / Paused" && (
-              <section className="hold-alert" role="alert">
-                <span className="hold-alert-icon"><AlertTriangle size={18} /></span>
-                <div><strong>Your shipment is on hold</strong><p>{shipment.pause_reason || "Please contact support for more information about this pause."}</p></div>
-              </section>
-            )}
-
-            <div className="tracking-layout">
+        <div className="container track-content">
+          {loading ? (
+            <div className="panel loading-state"><div><div className="loading-spinner" /><p>Looking up tracking number {trackingId}…</p></div></div>
+          ) : error || !shipment ? (
+            <div className="panel error-state">
               <div>
-                <section className="panel package-panel">
-                  <div className="panel-title">Package overview</div>
-                  <div className="package-grid">
-                    <div className="package-fact"><div className="fact-label">Recipient</div><div className="fact-value">{shipment.recipient_name}</div></div>
-                    <div className="package-fact"><div className="fact-label">Estimated delivery</div><div className="fact-value">{formatDate(shipment.estimated_delivery, { month: "long", day: "numeric", year: "numeric" })}</div></div>
-                    <div className="package-fact"><div className="fact-label">From</div><div className="fact-value muted">{shipment.origin_address}</div></div>
-                    <div className="package-fact"><div className="fact-label">Delivering to</div><div className="fact-value muted">{shipment.delivery_address}</div></div>
-                  </div>
-                  <div className="status-bar">
-                    <div className="status-bar-left">
-                      <span className="status-icon">{shipment.status === "Delivered" ? <Check size={17} /> : shipment.status === "On Hold / Paused" ? <Clock3 size={17} /> : <Truck size={17} />}</span>
-                      <div><div className="status-name">{shipment.status}</div><div className="status-caption">{statusCaptions[shipment.status]}</div></div>
-                    </div>
-                    <span className="connection-note"><span /> Refreshes every 15 seconds</span>
-                  </div>
-                </section>
-
-                <section className="panel" style={{ marginTop: 15 }}>
-                  <div className="panel-title">Shipment journey</div>
-                  {sortedCheckpoints.length ? (
-                    <div className="timeline-wrap">
-                      {sortedCheckpoints.map((checkpoint, index) => (
-                        <article className="timeline-item" key={checkpoint.id}>
-                          <span className="timeline-marker" style={index === 0 ? undefined : { background: "#77a784", borderColor: "#e1eee3" }} />
-                          <div>
-                            <div className="timeline-place">{checkpoint.location}</div>
-                            <div className="timeline-description">{checkpoint.status_description}</div>
-                            <time className="timeline-date" dateTime={checkpoint.timestamp}>
-                              {formatDate(checkpoint.timestamp, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-                            </time>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  ) : <div className="timeline-wrap"><p className="timeline-description">Shipment updates will appear here as your package moves.</p></div>}
-                </section>
+                <h1>We couldn&apos;t find that tracking number</h1>
+                <p>{error || "Double-check the tracking number and try again."}</p>
+                <p className="error-number">{trackingId}</p>
+                <Link className="primary-button" href="/">Try another number</Link>
               </div>
-
-              <aside className="side-stack">
-                <section className="panel delivery-card">
-                  <h3>Estimated arrival</h3>
-                  <div className="delivery-date-large">
-                    <span className="calendar-icon"><CalendarDays size={19} /></span>
-                    <div><strong>{formatDate(shipment.estimated_delivery, { weekday: "short", month: "short", day: "numeric" })}</strong><span>Delivery date</span></div>
-                  </div>
-                </section>
-                <section className="panel carrier-card">
-                  <div className="carrier-head"><strong>Shipment details</strong><span>Verified</span></div>
-                  <div className="carrier-name"><span className="carrier-logo"><PackageCheck size={16} /></span><span>ParcelPilot delivery</span></div>
-                </section>
-                <section className="panel info-card"><ShieldCheck size={14} style={{ verticalAlign: "middle", marginRight: 6, color: "#4b8b63" }} /> This page checks for shipment updates every 15 seconds.</section>
-              </aside>
             </div>
-          </>
-        )}
-      </div>
-      <footer className="footer"><div className="footer-brand"><span className="brand-mark" style={{ width: 25, height: 25, borderRadius: 8 }}><PackageCheck size={14} /></span> parcelpilot</div><span>Thoughtful tracking for every delivery.</span><span>© {new Date().getFullYear()} ParcelPilot</span></footer>
+          ) : (
+            <>
+              <section className={`status-card state-${STATUS_SLUG[shipment.status]}`} aria-labelledby="status-headline">
+                <div className="status-card-head">
+                  <div className="status-main">
+                    <span className={`status-badge s-${STATUS_SLUG[shipment.status]}`}>{shipment.status === "On Hold / Paused" ? "On hold" : shipment.status}</span>
+                    <h1 id="status-headline">{STATUS_HEADLINE[shipment.status]}</h1>
+                    <p>{STATUS_CAPTION[shipment.status]}</p>
+                  </div>
+                  <div className="status-estimate">
+                    {shipment.status === "Delivered" ? (
+                      <>
+                        <span className="label">Delivered on</span>
+                        <strong>{latest ? formatLocal(latest.timestamp, { weekday: "long", month: "long", day: "numeric" }) : "—"}</strong>
+                        {latest && <span className="status-estimate-sub">at {formatLocal(latest.timestamp, { hour: "numeric", minute: "2-digit" })}</span>}
+                      </>
+                    ) : (
+                      <>
+                        <span className="label">Estimated delivery</span>
+                        <strong>{estimate || "Pending"}</strong>
+                        <span className="status-estimate-sub">{estimate ? "By end of day" : "An estimate will appear after the next scan"}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {shipment.status === "On Hold / Paused" && (
+                  <div className="hold-alert" role="alert">
+                    <AlertTriangle size={18} />
+                    <div><strong>Reason for hold</strong><p>{shipment.pause_reason || "Please contact customer service for more information about this hold."}</p></div>
+                  </div>
+                )}
+
+                <ShipmentProgress status={shipment.status} />
+
+                <div className="status-card-foot">
+                  <div className="tracking-number-row">
+                    <span className="label">Tracking number</span>
+                    <span className="tracking-number">{shipment.tracking_id}</span>
+                    <button type="button" className="text-button" onClick={() => void copyTrackingNumber()}>
+                      {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                  {latest && (
+                    <span className="last-update">
+                      <span className="live-dot" aria-hidden="true" />
+                      Last update {formatLocal(latest.timestamp, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · {latest.location}
+                    </span>
+                  )}
+                </div>
+              </section>
+
+              <div className="track-grid">
+                <section className="panel history-panel" aria-labelledby="history-title">
+                  <h2 className="panel-title" id="history-title">Travel history</h2>
+                  {historyByDay.length ? historyByDay.map(([day, events]) => (
+                    <div className="history-day" key={day}>
+                      <h3>{day}</h3>
+                      <ol>
+                        {events.map((checkpoint) => (
+                          <li key={checkpoint.id} className={checkpoint.id === latest?.id ? "latest" : ""}>
+                            <time dateTime={checkpoint.timestamp}>{formatLocal(checkpoint.timestamp, { hour: "numeric", minute: "2-digit" })}</time>
+                            <span className="history-marker" aria-hidden="true" />
+                            <div>
+                              <strong>{checkpoint.status_description}</strong>
+                              <span>{checkpoint.location}</span>
+                            </div>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )) : <p className="panel-empty">Scan events will appear here as your package moves.</p>}
+                </section>
+
+                <aside className="side-stack">
+                  {shipment.image_url && (
+                    <section className="panel photo-panel" aria-labelledby="photo-title">
+                      <h2 className="panel-title" id="photo-title">Shipment photo</h2>
+                      <a href={shipment.image_url} target="_blank" rel="noopener noreferrer" className="photo-frame">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- served by our own API route */}
+                        <img src={shipment.image_url} alt={`Photo of shipment ${shipment.tracking_id}`} />
+                      </a>
+                      <p className="photo-caption">Photo provided by the shipper. Select to view full size.</p>
+                    </section>
+                  )}
+
+                  <section className="panel details-panel" aria-labelledby="details-title">
+                    <h2 className="panel-title" id="details-title">Shipment details</h2>
+                    <dl>
+                      <div><dt>Ship to</dt><dd><strong>{shipment.recipient_name}</strong>{shipment.delivery_address}</dd></div>
+                      <div><dt>Ship from</dt><dd>{shipment.origin_address}</dd></div>
+                      <div><dt>Shipped</dt><dd>{formatLocal(shipment.created_at, { month: "long", day: "numeric", year: "numeric" })}</dd></div>
+                      <div><dt>Service</dt><dd>ParcelPilot Ground</dd></div>
+                    </dl>
+                  </section>
+
+                  <section className="panel help-panel">
+                    <h2>Need help with this delivery?</h2>
+                    {phone ? (
+                      <a className="help-phone" href={`tel:${phone}`}><Phone size={15} /> {displayPhone}</a>
+                    ) : null}
+                    <p>Use the support button at the bottom right of this page to send us a message about this shipment.</p>
+                  </section>
+                </aside>
+              </div>
+            </>
+          )}
+        </div>
+      </main>
+      <SiteFooter />
       <SupportWidget />
-    </main>
+    </>
   );
 }
